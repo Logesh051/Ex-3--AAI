@@ -29,124 +29,39 @@ pip install numpy networkx matplotlib
 ## Program
 
 ```python
-import numpy as np
-import networkx as nx
-import matplotlib.pyplot as plt
+import random
 
-# 1. Set random seed
-np.random.seed(42)
+def joint(b, e, a):
+    p = 0.001 if b else 0.999
+    p *= 0.002 if e else 0.998
+    pa = {(1, 1): 0.95, (1, 0): 0.94, (0, 1): 0.29, (0, 0): 0.001}
+    p *= pa[(b, e)] if a else 1 - pa[(b, e)]
+    p *= 0.90 if a else 0.05
+    p *= 0.70 if a else 0.01
+    return p
 
-# 2. Define probabilities
-P_B = 0.001
-P_E = 0.002
+b, e, a = 0, 0, 0
+count = 0
+n = 10000
 
-# P(Alarm = True) for each combination of B and E
-P_A = {
-    (0, 0): 0.001,
-    (0, 1): 0.29,
-    (1, 0): 0.94,
-    (1, 1): 0.95
-}
+for _ in range(n):
+    for v in range(3):
+        states = []
+        for x in (0, 1):
+            values = [b, e, a]
+            values[v] = x
+            states.append(joint(*values))
+        p = states[1] / sum(states)
+        new = int(random.random() < p)
+        if v == 0:
+            b = new
+        elif v == 1:
+            e = new
+        else:
+            a = new
+    count += a
 
-# Probability of calls when alarm is ON or OFF
-P_J = [0.05, 0.90]
-P_M = [0.01, 0.70]
-
-# Evidence: John and Mary both called
-john = 1
-mary = 1
-
-# 3. Function to select a value
-def choose_value(probability):
-    return int(np.random.random() < probability)
-
-# 4. Initialize hidden variables
-burglary = 0
-earthquake = 0
-alarm = 1
-
-# 5. Gibbs Sampling
-samples = []
-
-total_iterations = 21000
-burn_in = 1000
-
-for i in range(total_iterations):
-
-    # Update Burglary
-    p1 = P_B * P_A[(1, earthquake)]
-    p0 = (1 - P_B) * P_A[(0, earthquake)]
-
-    if alarm == 0:
-        p1 = P_B * (1 - P_A[(1, earthquake)])
-        p0 = (1 - P_B) * (1 - P_A[(0, earthquake)])
-
-    burglary = choose_value(p1 / (p1 + p0))
-
-    # Update Earthquake
-    p1 = P_E * P_A[(burglary, 1)]
-    p0 = (1 - P_E) * P_A[(burglary, 0)]
-
-    if alarm == 0:
-        p1 = P_E * (1 - P_A[(burglary, 1)])
-        p0 = (1 - P_E) * (1 - P_A[(burglary, 0)])
-
-    earthquake = choose_value(p1 / (p1 + p0))
-
-    # Update Alarm using evidence
-    p_alarm = P_A[(burglary, earthquake)]
-
-    p1 = p_alarm * P_J[1] * P_M[1]
-    p0 = (1 - p_alarm) * P_J[0] * P_M[0]
-
-    alarm = choose_value(p1 / (p1 + p0))
-
-    # Store samples after burn-in
-    if i >= burn_in:
-        samples.append(burglary)
-
-# 6. Calculate approximate probability
-samples = np.array(samples)
-
-probability = np.mean(samples)
-
-print("Total Samples:", len(samples))
-print("\nApproximate Probability of Burglary:")
-print("P(Burglary = True):", round(probability, 4))
-print("P(Burglary = False):", round(1 - probability, 4))
-
-# 7. Draw Bayesian Network
-G = nx.DiGraph()
-
-G.add_edges_from([
-    ("Burglary", "Alarm"),
-    ("Earthquake", "Alarm"),
-    ("Alarm", "JohnCalls"),
-    ("Alarm", "MaryCalls")
-])
-
-pos = {
-    "Burglary": (0, 1),
-    "Earthquake": (2, 1),
-    "Alarm": (1, 0),
-    "JohnCalls": (0, -1),
-    "MaryCalls": (2, -1)
-}
-
-plt.figure(figsize=(8, 5))
-
-nx.draw(
-    G,
-    pos,
-    with_labels=True,
-    node_color="lightblue",
-    node_size=2500,
-    font_weight="bold",
-    arrows=True
-)
-
-plt.title("Bayesian Network - Alarm Problem")
-plt.show()
+print("P(Alarm | John, Mary) =", count / n)
 ```
 
 
