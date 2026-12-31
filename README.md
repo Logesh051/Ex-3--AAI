@@ -31,37 +31,34 @@ pip install numpy networkx matplotlib
 ```python
 import random
 
-def joint(b, e, a):
-    p = 0.001 if b else 0.999
-    p *= 0.002 if e else 0.998
-    pa = {(1, 1): 0.95, (1, 0): 0.94, (0, 1): 0.29, (0, 0): 0.001}
-    p *= pa[(b, e)] if a else 1 - pa[(b, e)]
-    p *= 0.90 if a else 0.05
-    p *= 0.70 if a else 0.01
-    return p
+def choose(w0, w1):
+    return int(random.random() < w1 / (w0 + w1))
+
+def alarm(b, e):
+    return {(1, 1): 0.95, (1, 0): 0.94,
+            (0, 1): 0.29, (0, 0): 0.001}[(b, e)]
 
 b, e, a = 0, 0, 0
 count = 0
-n = 10000
+total = 0
 
-for _ in range(n):
-    for v in range(3):
-        states = []
-        for x in (0, 1):
-            values = [b, e, a]
-            values[v] = x
-            states.append(joint(*values))
-        p = states[1] / sum(states)
-        new = int(random.random() < p)
-        if v == 0:
-            b = new
-        elif v == 1:
-            e = new
-        else:
-            a = new
-    count += a
+for i in range(21000):
+    p = alarm(0, e) if a else 1 - alarm(0, e)
+    q = alarm(1, e) if a else 1 - alarm(1, e)
+    b = choose(0.999 * p, 0.001 * q)
 
-print("P(Alarm | John, Mary) =", count / n)
+    p = alarm(b, 0) if a else 1 - alarm(b, 0)
+    q = alarm(b, 1) if a else 1 - alarm(b, 1)
+    e = choose(0.998 * p, 0.002 * q)
+
+    p = alarm(b, e)
+    a = choose((1 - p) * 0.05 * 0.01, p * 0.90 * 0.70)
+
+    if i >= 1000:
+        count += b
+        total += 1
+
+print("P(Burglary) =", count / total)
 ```
 
 
